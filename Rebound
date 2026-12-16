@@ -1,9 +1,70 @@
--- ts file was generated at discord.gg/25ms
+-- Rebound Endless Doors FIXED
+
+local Lighting = game:GetService('Lighting')
+local TweenService = game:GetService('TweenService')
+local RunService = game:GetService('RunService')
+
+local function TriggerSpawnEffects()
+    -- 1. Blue light (in spawn)
+    task.spawn(function()
+        local colorEffect = Instance.new('ColorCorrectionEffect')
+        colorEffect.Name = 'ReboundBlueTint'
+        colorEffect.TintColor = Color3.fromRGB(70, 140, 255)
+        colorEffect.Brightness = -0.05
+        colorEffect.Contrast = 0.1
+        colorEffect.Parent = Lighting
+
+        task.wait(1)
+
+        local tweenInfo = TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+        local fadeTween = TweenService:Create(colorEffect, tweenInfo, {
+            TintColor = Color3.fromRGB(255, 255, 255),
+            Brightness = 0,
+            Contrast = 0,
+        })
+
+        fadeTween:Play()
+        fadeTween.Completed:Wait()
+        colorEffect:Destroy()
+    end)
+
+    -- 2. Маленькая тряска камеры + наклоны по бокам (крен)
+    task.spawn(function()
+        local camera = workspace.CurrentCamera
+        local duration = 2.0
+        local startTime = tick()
+
+        local connection
+        connection = RunService.RenderStepped:Connect(function()
+            local elapsed = tick() - startTime
+            if elapsed >= duration then
+                connection:Disconnect()
+                return
+            end
+
+            local alpha = 0.6 - (elapsed / duration)
+            local intensity = 0.25 * alpha
+
+            -- shake
+            local offsetX = (math.random() - 0.5) * 2 * intensity
+            local offsetY = (math.random() - 0.5) * 2 * intensity
+
+            -- shake 2
+            local tiltX = math.rad((math.random() - 0.5) * 3 * alpha)
+            local tiltY = math.rad((math.random() - 0.5) * 3 * alpha)
+            local tiltZ = math.rad((math.random() - 0.5) * 8 * alpha) -- Основной крен по бокам
+
+            camera.CFrame = camera.CFrame
+                * CFrame.new(offsetX, offsetY, 0)
+                * CFrame.Angles(tiltX, tiltY, tiltZ)
+        end)
+    end)
+end
 
 local v1 = loadstring(game:HttpGet('https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Entity%20Spawner/V2/Source.lua'))().Create
 local v2 = {
     Entity = {
-        Name = 'Rebound',
+        Name = 'Re-Rebound',
         Asset = 'rbxassetid://82116817846987',
         HeightOffset = 0,
     },
@@ -23,9 +84,9 @@ v2.CameraShake = {
     Enabled = true,
     Range = 150,
     Values = {
-        10,
-        19,
-        0,
+        3,
+        12,
+        0.1,
         0.5,
     },
 }
@@ -55,10 +116,10 @@ v2.Crucifixion = {
 v2.Death = {
     Type = 'Guiding',
     Hints = {
-        'You dead to who called Rebound (e.d. FIXED)',
-        'Ты даун',
-        'Хера ты умер, пидор, он изичный',
-        'Иди домой',
+        'You dead to who called Rebound',
+        'No way',
+        'He rebounding 4 times in next 4 doors',
+        'Dont remember he rebounding in next door dont from the back',
     },
     Cause = '',
 }
@@ -67,6 +128,8 @@ local v4 = v1(v2)
 
 v4:SetCallback('OnSpawned', function()
     print('Entity has spawned')
+    TriggerSpawnEffects()
+
     local v6 = Instance.new('Sound')
 
     v6.Parent = game.Workspace
@@ -102,7 +165,7 @@ v4:SetCallback('OnSpawned', function()
     v6.Volume = 0.1
 
     v6:Play()
-    wait(3)
+    task.wait(3)
 
     local v17 = Instance.new('Sound')
 
@@ -154,7 +217,7 @@ v4:SetCallback('OnDamagePlayer', function(p23)
 end)
 v4:Run()
 game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
-wait(2)
+task.wait(2)
 
 local v24 = loadstring(game:HttpGet('https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Entity%20Spawner/V2/Source.lua'))().Create
 local v25 = {
@@ -211,10 +274,10 @@ v25.Crucifixion = {
 v25.Death = {
     Type = 'Guiding',
     Hints = {
-        'You dead to who called Rebound (pidra)',
-        'ты даун, ОН ЧЕТЫРЕ РАЗА ПРОНОСИТСЯ',
-        'да чё вы хлопаете...',
-        'Бля все вы закаглибале идите в до Взызоиавлуталпла',
+        'Rebound has cashed you',
+        'He rebounding 4 times in 4 next rooms',
+        'This is hard entity',
+        'He spawns not in the back rooms. He spawns from next rooms.',
     },
     Cause = '',
 }
