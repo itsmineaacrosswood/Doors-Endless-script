@@ -28,7 +28,7 @@ local function TriggerSpawnEffects()
         colorEffect:Destroy()
     end)
 
-    -- 2. Маленькая тряска камеры + наклоны по бокам (крен)
+    -- OKAY 🆗 👍 👍 👍 
     task.spawn(function()
         local camera = workspace.CurrentCamera
         local duration = 2.0
