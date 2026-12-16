@@ -170,7 +170,7 @@ v3.BackgroundTransparency = 1
 v3.Position = UDim2.new(0.5, 0, 0.5, 0)
 v3.ResampleMode = Enum.ResamplerMode.Pixelated
 v3.Size = UDim2.new(0, 150, 0, 150)
-v3.Image = 'rbxassetid://12544525055'
+v3.Image = 'rbxassetid://12594879898'
 vu2.Parent = vu1
 v3.Parent = vu2
 
