@@ -2,7 +2,7 @@ task.spawn(function()
     local Lighting = game:GetService("Lighting")
     Lighting.FogColor = Color3.fromRGB(25, 20, 45) 
     Lighting.FogStart = 0
-    Lighting.FogEnd = 70
+    Lighting.FogEnd = 100
     Lighting.ClockTime = 0 
     Lighting.Brightness = 0.3
     Lighting.GlobalShadows = true
@@ -14,8 +14,8 @@ task.spawn(function()
         if object:IsA("BasePart") and (object.Name == "LightPart" or object.Name == "Lamp") then
             local pointLight = Instance.new("PointLight")
             pointLight.Color = Color3.fromRGB(255, 190, 110)
-            pointLight.Brightness = 1.8 
-            pointLight.Range = 14 
+            pointLight.Brightness = 2
+            pointLight.Range = 20
             pointLight.Shadows = true 
             pointLight.Parent = object
             object.Material = Enum.Material.Neon
@@ -25,6 +25,6 @@ task.spawn(function()
 
     local colorCorrection = Lighting:FindFirstChild("GameColor") or Instance.new("ColorCorrectionEffect", Lighting)
     colorCorrection.Name = "GameColor"
-    colorCorrection.Contrast = 0.1 
+    colorCorrection.Contrast = 0.05
     colorCorrection.Saturation = -0.05
 end)
