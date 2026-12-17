@@ -84,8 +84,8 @@ v2.CameraShake = {
     Enabled = true,
     Range = 150,
     Values = {
-        3,
-        12,
+        8,
+        17,
         0.1,
         0.5,
     },
