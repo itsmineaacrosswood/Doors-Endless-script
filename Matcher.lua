@@ -13,7 +13,7 @@ local v3 = {
         Enabled = true,
         Duration = 0.5,
     },
-    Shatter = false,
+    Shatter = true,
     Repair = false,
 }
 
@@ -21,10 +21,10 @@ v2.Lights = v3
 v2.Earthquake = {Enabled = false}
 v2.CameraShake = {
     Enabled = true,
-    Range = 150,
+    Range = 70,
     Values = {
-        10,
-        19,
+        7,
+        16,
         0,
         0.5,
     },
