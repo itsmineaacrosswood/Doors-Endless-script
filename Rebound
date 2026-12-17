@@ -136,7 +136,7 @@ v4:SetCallback('OnSpawned', function()
     v6.Name = 'Scream'
     v6.SoundId = 'rbxassetid://9114397505'
     v6.Volume = 5
-    v6.PlaybackSpeed = 0.9
+    v6.PlaybackSpeed = 1
 
     local v7 = Instance.new('DistortionSoundEffect')
 
@@ -292,7 +292,7 @@ v27:SetCallback('OnSpawned', function()
     v29.Parent = game.Workspace
     v29.Name = 'Spawn'
     v29.SoundId = 'rbxassetid://9114221327'
-    v29.PlaybackSpeed = 0.9
+    v29.PlaybackSpeed = 1
     v29.Volume = 5
 
     v29:Play()
