@@ -22,9 +22,4 @@ task.spawn(function()
             object.Transparency = 0.2
         end
     end
-
-    local colorCorrection = Lighting:FindFirstChild("GameColor") or Instance.new("ColorCorrectionEffect", Lighting)
-    colorCorrection.Name = "GameColor"
-    colorCorrection.Contrast = -1
-    colorCorrection.Saturation = 0.05
 end)
