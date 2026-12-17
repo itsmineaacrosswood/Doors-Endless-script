@@ -1,0 +1,194 @@
+local DOOR_MODEL_ID = "rbxassetid://11854246436"
+local ROTATION_OFFSET = CFrame.Angles(0, math.rad(90), 0)
+
+-- uvelich
+local HEIGHT_MULTIPLIER = 1.19
+local HEIGHT_OFFSET = -0.1
+
+local allowDoorOpen = false
+
+-- block
+if hookmetamethod and getnamecallmethod then
+    local oldNamecall
+    oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+        local method = getnamecallmethod()
+        if method == "FireServer" and typeof(self) == "Instance" and self.Name == "ClientOpen" then
+            if not allowDoorOpen then
+                return nil
+            end
+        end
+        return oldNamecall(self, ...)
+    end)
+end
+
+local success, loadedObjects = pcall(function()
+    return game:GetObjects(DOOR_MODEL_ID)
+end)
+
+if not success or not loadedObjects or #loadedObjects == 0 then
+    warn("Fail to load door model.")
+    return
+end
+
+local customDoorTemplate = loadedObjects[1]
+
+local function formatRoomNumber(roomName)
+    local num = tonumber(roomName)
+    if num then
+        return string.format("%04d", num)
+    end
+    return tostring(roomName)
+end
+
+local function findButtonPart(model, fallbackPart)
+    for _, desc in ipairs(model:GetDescendants()) do
+        if desc:IsA("BasePart") then
+            local nameLower = desc.Name:lower()
+            if nameLower:find("button") or nameLower:find("btn") or nameLower:find("knob") or nameLower:find("handle") or nameLower:find("press") then
+                return desc
+            end
+        end
+    end
+    return fallbackPart
+end
+
+local function replaceDoor(room)
+    local doorFolder = room:WaitForChild("Door", 5)
+    if not doorFolder then return end
+    
+    local originalDoorPart = doorFolder:FindFirstChild("Door")
+    if not originalDoorPart or not originalDoorPart:IsA("BasePart") then return end
+    
+    if doorFolder:FindFirstChild("CustomDoorReplaced") then return end
+    local tag = Instance.new("BoolValue", doorFolder)
+    tag.Name = "CustomDoorReplaced"
+
+    -- delete original model of door and otktuechayeme touch-open
+    for _, obj in ipairs(doorFolder:GetDescendants()) do
+        if obj:IsA("BasePart") then
+            obj.Transparency = 1
+            obj.CanTouch = false
+        elseif obj:IsA("Decal") or obj:IsA("Texture") then
+            obj.Transparency = 1
+        elseif obj:IsA("SurfaceGui") or obj:IsA("BillboardGui") then
+            obj.Enabled = false
+        elseif obj:IsA("TouchTransmitter") then
+            obj:Destroy()
+        end
+    end
+
+    -- clone model
+    local newDoor = customDoorTemplate:Clone()
+    newDoor.Name = "CustomDoorModel"
+    newDoor.Parent = doorFolder
+
+    -- update number of door when got next door
+    local currentNum = tonumber(room.Name)
+    local doorNumberText = currentNum and formatRoomNumber(currentNum + 1) or formatRoomNumber(room.Name)
+
+    for _, desc in ipairs(newDoor:GetDescendants()) do
+        if desc:IsA("Script") or desc:IsA("LocalScript") then
+            desc:Destroy()
+        elseif desc:IsA("TextLabel") or desc:IsA("TextBox") then
+            desc.Text = doorNumberText
+            desc:GetPropertyChangedSignal("Text"):Connect(function()
+                if desc.Text ~= doorNumberText then
+                    desc.Text = doorNumberText
+                end
+            end)
+        end
+    end
+
+    -- model scale
+    local targetCFrame = originalDoorPart.CFrame * ROTATION_OFFSET * CFrame.new(0, HEIGHT_OFFSET, 0)
+
+    if newDoor:IsA("Model") then
+        if not newDoor.PrimaryPart then
+            newDoor.PrimaryPart = newDoor:FindFirstChildWhichIsA("BasePart", true)
+        end
+        if newDoor.PrimaryPart then
+            newDoor:SetPrimaryPartCFrame(targetCFrame)
+        end
+        
+        local centerCF = newDoor:GetPivot()
+        for _, part in ipairs(newDoor:GetDescendants()) do
+            if part:IsA("BasePart") then
+                local relCF = centerCF:ToObjectSpace(part.CFrame)
+                part.Size = Vector3.new(part.Size.X, part.Size.Y * HEIGHT_MULTIPLIER, part.Size.Z)
+                part.CFrame = centerCF * CFrame.new(relCF.X, relCF.Y * HEIGHT_MULTIPLIER, relCF.Z) * (relCF - relCF.Position)
+            end
+        end
+    elseif newDoor:IsA("BasePart") then
+        newDoor.Size = Vector3.new(newDoor.Size.X, newDoor.Size.Y * HEIGHT_MULTIPLIER, newDoor.Size.Z)
+        newDoor.CFrame = targetCFrame
+    end
+
+    -- no
+    for _, part in ipairs(newDoor:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.Anchored = false
+            part.CanCollide = false
+            part.Massless = true
+            
+            local weld = Instance.new("WeldConstraint")
+            weld.Part0 = originalDoorPart
+            weld.Part1 = part
+            weld.Parent = part
+        end
+    end
+
+    -- delete old details from models
+    for _, oldPrompt in ipairs(newDoor:GetDescendants()) do
+        if oldPrompt:IsA("ProximityPrompt") then
+            oldPrompt:Destroy()
+        end
+    end
+
+    -- create door open service (door opens when player touch on the button on the door)
+    local buttonPart = findButtonPart(newDoor, originalDoorPart)
+    local promptAttachment = Instance.new("Attachment")
+    promptAttachment.Name = "ButtonPromptAttachment"
+    if buttonPart == originalDoorPart then
+        promptAttachment.Position = Vector3.new(1.8, -0.3, 0)
+    end
+    promptAttachment.Parent = buttonPart
+
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.Name = "CustomDoorButtonPrompt"
+    prompt.Style = Enum.ProximityPromptStyle.Custom -- Убирает стандартную кнопку Roblox и включает интерфейс DOORS
+    prompt.ActionText = "Открыть"
+    prompt.ObjectText = "Дверь " .. doorNumberText
+    prompt.KeyboardKeyCode = Enum.KeyCode.E
+    prompt.MaxActivationDistance = 7
+    prompt.RequiresLineOfSight = false
+    prompt.Parent = promptAttachment
+
+    prompt.Triggered:Connect(function()
+        local clientOpen = doorFolder:FindFirstChild("ClientOpen")
+        if clientOpen and clientOpen:IsA("RemoteEvent") then
+            allowDoorOpen = true
+            clientOpen:FireServer()
+            task.defer(function()
+                allowDoorOpen = false
+            end)
+            prompt.Enabled = false
+        else
+            local lockPrompt = doorFolder:FindFirstChildWhichIsA("ProximityPrompt", true)
+            if lockPrompt and lockPrompt ~= prompt and fireproximityprompt then
+                allowDoorOpen = true
+                fireproximityprompt(lockPrompt)
+                task.defer(function()
+                    allowDoorOpen = false
+                end)
+            end
+        end
+    end)
+end
+
+for _, room in ipairs(workspace.CurrentRooms:GetChildren()) do
+    task.spawn(replaceDoor, room)
+end
+
+workspace.CurrentRooms.ChildAdded:Connect(function(room)
+    task.spawn(replaceDoor, room)
+end)
