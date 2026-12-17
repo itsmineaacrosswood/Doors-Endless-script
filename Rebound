@@ -210,7 +210,7 @@ end)
 v4:SetCallback('OnDamagePlayer', function(p23)
     if p23 == 0 then
         print('Entity has killed the player')
-        loadstring(game:HttpGet('https://raw.githubusercontent.com/Guestly-V2-2/Random-Stuffs/refs/heads/main/Forboundjump'))()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/itsmineaacrosswood/Doors-Endless-script/refs/heads/main/ReboundJumpscare.lua'))()
     else
         print('Entity has damaged the player')
     end
@@ -330,7 +330,7 @@ end)
 v27:SetCallback('OnDamagePlayer', function(p34)
     if p34 == 0 then
         print('Entity has killed the player')
-        loadstring(game:HttpGet('https://raw.githubusercontent.com/Guestly-V2-2/Random-Stuffs/refs/heads/main/Forboundjump'))()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/itsmineaacrosswood/Doors-Endless-script/refs/heads/main/ReboundJumpscare.lua'))()
     else
         print('Entity has damaged the player')
     end
@@ -450,7 +450,7 @@ end)
 v27:SetCallback('OnDamagePlayer', function(p34)
     if p34 == 0 then
         print('Entity has killed the player')
-        loadstring(game:HttpGet('https://raw.githubusercontent.com/Guestly-V2-2/Random-Stuffs/refs/heads/main/Forboundjump'))()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/itsmineaacrosswood/Doors-Endless-script/refs/heads/main/ReboundJumpscare.lua'))()
     else
         print('Entity has damaged the player')
     end
@@ -570,7 +570,7 @@ end)
 v27:SetCallback('OnDamagePlayer', function(p34)
     if p34 == 0 then
         print('Entity has killed the player')
-        loadstring(game:HttpGet('https://raw.githubusercontent.com/Guestly-V2-2/Random-Stuffs/refs/heads/main/Forboundjump'))()
+        loadstring(game:HttpGet('https://raw.githubusercontent.com/itsmineaacrosswood/Doors-Endless-script/refs/heads/main/ReboundJumpscare.lua'))()
     else
         print('Entity has damaged the player')
     end
