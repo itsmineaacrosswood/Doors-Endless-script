@@ -1,4 +1,3 @@
--- Blink Fixed (V5)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -285,4 +284,3 @@ while eyes and eyes.Parent and not dead do
 
 	task.wait(closedDurations[math.random(1, #closedDurations)])
 end
- Blink Fixed (V5)
