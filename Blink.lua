@@ -97,7 +97,7 @@ task.spawn(function()
     for _, obj in ipairs(currentRoom:GetDescendants()) do
         if obj:IsA("Light") and obj.Enabled then table.insert(lights, obj) end
     end
-    for i = 1, 6 do
+    for i = 2, 6 do
         for _, l in ipairs(lights) do l.Enabled = not l.Enabled end
         task.wait(0.08)
     end
