@@ -1,4 +1,4 @@
--- Claim Fixed
+-- Claim Fixed (V2.5)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,6 +7,9 @@ local player = Players.LocalPlayer
 local ASSET_ID = "rbxassetid://12868453366"
 local DURATION = 17
 local PREPARE_TIME = 5
+local WATCH_SHAKE_INTENSITY = 0.12
+
+local rng = Random.new()
 
 local latestRoomNumber = ReplicatedStorage.GameData.LatestRoom.Value
 local currentRoom = workspace.CurrentRooms:FindFirstChild(tostring(latestRoomNumber))
@@ -49,24 +52,20 @@ else
     entity:PivotTo(CFrame.new(centerPos))
 end
 
--- find the sounds named "idle" and "cue"
 local idleSound = entity:FindFirstChild("Idle", true)
 local cueSound = entity:FindFirstChild("Cue", true)
 
--- idle dont play and 5 seconds left
 if idleSound and idleSound:IsA("Sound") then
     idleSound:Stop()
     idleSound.Playing = false
 end
 
--- dond
 if cueSound and cueSound:IsA("Sound") then
     cueSound:Stop()
     cueSound.Looped = false
     cueSound:Play()
 end
 
--- obes
 task.spawn(function()
     local scream = Instance.new("Sound")
     scream.Parent = workspace
@@ -82,8 +81,7 @@ task.spawn(function()
 
     scream:Play()
     game.Debris:AddItem(scream, 6)
-    
-    -- 5 secounds before play sound "idle"
+
     task.wait(PREPARE_TIME)
 
     local spawnSound = Instance.new("Sound")
@@ -95,7 +93,6 @@ task.spawn(function()
     spawnSound:Play()
     game.Debris:AddItem(spawnSound, 5)
 
-    -- after 5 seconds execute the "Idle" sound
     if idleSound and idleSound:IsA("Sound") and entity and entity.Parent then
         idleSound:Play()
     end
@@ -147,13 +144,28 @@ local function canSeePlayer(originPos, targetChar)
 end
 
 local isActive = false
+local killed = false
 
 task.delay(PREPARE_TIME, function()
     if not entity or not entity.Parent then return end
     isActive = true
 end)
 
-local killed = false
+local shakeConn
+shakeConn = RunService.RenderStepped:Connect(function()
+    if not entity or not entity.Parent or killed then
+        if shakeConn then shakeConn:Disconnect() end
+        return
+    end
+
+    if isActive and workspace.CurrentCamera then
+        local rx = rng:NextNumber(-WATCH_SHAKE_INTENSITY, WATCH_SHAKE_INTENSITY)
+        local ry = rng:NextNumber(-WATCH_SHAKE_INTENSITY, WATCH_SHAKE_INTENSITY)
+        local rz = rng:NextNumber(-WATCH_SHAKE_INTENSITY, WATCH_SHAKE_INTENSITY)
+        workspace.CurrentCamera.CFrame *= CFrame.Angles(math.rad(rx * 5), math.rad(ry * 5), math.rad(rz * 5))
+    end
+end)
+
 local connection
 connection = RunService.Heartbeat:Connect(function()
     if not entity or not entity.Parent or killed then
@@ -181,6 +193,7 @@ connection = RunService.Heartbeat:Connect(function()
 end)
 
 task.delay(DURATION, function()
+    if shakeConn then shakeConn:Disconnect() end
     if connection then connection:Disconnect() end
     if entity then entity:Destroy() end
 end)
