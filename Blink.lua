@@ -1,263 +1,288 @@
 -- Blink Fixed (V5)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 
 local player = Players.LocalPlayer
-local ASSET_ID = "rbxassetid://12257435720"
-local HEIGHT_OFFSET = 4.5
-local INITIAL_DELAY = 2
-local MIN_PHASE_TIME = 1
-local MAX_PHASE_TIME = 10
-local REACTION_TIME = 0.5
-local MOVE_TOLERANCE = 0.08
-local WATCH_SHAKE_INTENSITY = 0.12
+local cam = workspace.CurrentCamera
 
-local rng = Random.new()
+local camShake
+local okShaker, CameraShaker = pcall(function()
+	return require(ReplicatedStorage:WaitForChild("CameraShaker", 2))
+end)
+if okShaker and CameraShaker then
+	camShake = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(shakeCf)
+		cam.CFrame = cam.CFrame * shakeCf
+	end)
+end
+
+local function playDeathScreen()
+	local playerGui = player:WaitForChild("PlayerGui")
+	local noor = playerGui:FindFirstChild("Noor")
+	local altGuide = noor and noor:FindFirstChild("AltGuide")
+
+	if altGuide then
+		local roast = altGuide:FindFirstChild("Over")
+		local red = altGuide:FindFirstChild("Pink")
+		local dialogue = altGuide:FindFirstChild("HelpfulDialogue")
+		local static = altGuide:FindFirstChild("Static")
+		local staticImg = static and static:FindFirstChild("Static")
+
+		if dialogue then dialogue.Text = "You Died to Blink." end
+		if red and red:IsA("Sound") then red:Play() end
+		altGuide.Visible = true
+
+		if static then TweenService:Create(static, TweenInfo.new(1.5), {BackgroundTransparency = 0}):Play() end
+		if staticImg then TweenService:Create(staticImg, TweenInfo.new(1.5), {ImageTransparency = 0.95}):Play() end
+		TweenService:Create(altGuide, TweenInfo.new(1.5), {ImageTransparency = 0.4}):Play()
+
+		task.wait(1.8)
+		if dialogue then TweenService:Create(dialogue, TweenInfo.new(0.7), {TextTransparency = 0}):Play() end
+		task.wait(2.5)
+		if dialogue then TweenService:Create(dialogue, TweenInfo.new(0.7), {TextTransparency = 1}):Play() end
+		task.wait(0.8)
+		if dialogue then
+			dialogue.Text = "You must get to the next room to get rid of it."
+			TweenService:Create(dialogue, TweenInfo.new(0.7), {TextTransparency = 0}):Play()
+		end
+		task.wait(2.5)
+		if dialogue then TweenService:Create(dialogue, TweenInfo.new(0.7), {TextTransparency = 1}):Play() end
+		task.wait(0.8)
+		if dialogue then
+			dialogue.Text = "Don't Move when Blink's eye is open."
+			TweenService:Create(dialogue, TweenInfo.new(0.7), {TextTransparency = 0}):Play()
+		end
+		task.wait(2.5)
+		if roast and roast:IsA("Sound") then roast:Play() end
+		if red and red:IsA("Sound") then
+			red.TimePosition = 0
+			red:Stop()
+		end
+		TweenService:Create(altGuide, TweenInfo.new(1.5), {ImageTransparency = 1}):Play()
+		if dialogue then TweenService:Create(dialogue, TweenInfo.new(1.5), {TextTransparency = 1}):Play() end
+		if static then TweenService:Create(static, TweenInfo.new(1.5), {BackgroundTransparency = 1}):Play() end
+		if staticImg then TweenService:Create(staticImg, TweenInfo.new(1.5), {ImageTransparency = 1}):Play() end
+	else
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "BlinkGuidingLight"
+		gui.IgnoreGuiInset = true
+		gui.ResetOnSpawn = false
+		gui.Parent = playerGui
+
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.new(1, 0, 1, 0)
+		bg.BackgroundColor3 = Color3.fromRGB(0, 14, 36)
+		bg.BackgroundTransparency = 1
+		bg.Parent = gui
+
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(0.8, 0, 0.2, 0)
+		label.Position = UDim2.new(0.1, 0, 0.4, 0)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.Oswald
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(160, 225, 255)
+		label.TextTransparency = 1
+		label.Parent = bg
+
+		TweenService:Create(bg, TweenInfo.new(1.2), {BackgroundTransparency = 0.25}):Play()
+		local messages = {
+			"You Died to Blink.",
+			"You must get to the next room to get rid of it.",
+			"Don't Move when Blink's eye is open."
+		}
+		for _, msg in ipairs(messages) do
+			label.Text = msg
+			TweenService:Create(label, TweenInfo.new(0.6), {TextTransparency = 0}):Play()
+			task.wait(2.4)
+			TweenService:Create(label, TweenInfo.new(0.6), {TextTransparency = 1}):Play()
+			task.wait(0.7)
+		end
+		TweenService:Create(bg, TweenInfo.new(1.2), {BackgroundTransparency = 1}):Play()
+		task.wait(1.3)
+		gui:Destroy()
+	end
+end
+
+task.wait(0.5)
+
 local gameData = ReplicatedStorage:FindFirstChild("GameData")
-local latestRoomObj = gameData and gameData:FindFirstChild("LatestRoom")
-if not latestRoomObj then return end
+local latestRoomVal = gameData and gameData:FindFirstChild("LatestRoom")
+if not latestRoomVal then return end
 
-local spawnRoomNum = latestRoomObj.Value
-local currentRooms = workspace:FindFirstChild("CurrentRooms")
-local currentRoom = currentRooms and currentRooms:FindFirstChild(tostring(spawnRoomNum))
-if not currentRoom then return end
+local spawnRoomNum = latestRoomVal.Value
+local currentLoadedRoom = workspace.CurrentRooms:FindFirstChild(tostring(spawnRoomNum))
+if not currentLoadedRoom then return end
 
-local okLoad, objects = pcall(function() return game:GetObjects(ASSET_ID) end)
-if not okLoad or not objects or not objects[1] then return end
+local okObj, objects = pcall(function()
+	return game:GetObjects("rbxassetid://12621816107")
+end)
+if not okObj or not objects or not objects[1] then return end
 
-local entity = objects[1]
-entity.Name = "Blink"
-entity.Parent = workspace
+local eyes = objects[1]
+eyes.Name = "Blink"
 
-if entity:IsA("BasePart") then
-    entity.Anchored = true
-    entity.CanCollide = false
-end
-for _, part in ipairs(entity:GetDescendants()) do
-    if part:IsA("BasePart") then
-        part.Anchored = true
-        part.CanCollide = false
-    end
-end
+local pitches = {0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.07}
+local checkIntervals = {0.1, 0.2, 0.3, 0.4, 0.5, 0.05, 0.3, 0.4, 0.5, 0.3, 0.4, 0.5}
+local closedDurations = {2.5, 3.5, 5, 7, 4, 3, 8, 10, 9}
 
-local core = (entity.Name == "Core" and entity) or entity:FindFirstChild("Core", true)
-local screamSound = (core and core:FindFirstChild("Scream")) or entity:FindFirstChild("Scream", true)
-
-local entrance = currentRoom:FindFirstChild("RoomEntrance")
-local exit = currentRoom:FindFirstChild("RoomExit")
-local centerPos
-
-if entrance and exit then
-    local mid = (entrance.Position + exit.Position) / 2
-    centerPos = Vector3.new(mid.X, mid.Y + (HEIGHT_OFFSET - 3.5), mid.Z)
+local spawnCFrame
+local nodesFolder = currentLoadedRoom:FindFirstChild("Nodes")
+if nodesFolder and #nodesFolder:GetChildren() > 0 then
+	local children = nodesFolder:GetChildren()
+	local midNode = children[math.max(1, math.floor(#children / 2))]
+	spawnCFrame = midNode.CFrame + Vector3.new(0, 3, 0)
 else
-    local okBox, roomCF, roomSize = pcall(function() return currentRoom:GetBoundingBox() end)
-    if okBox and roomCF and roomSize then
-        centerPos = Vector3.new(roomCF.Position.X, roomCF.Position.Y - (roomSize.Y / 2) + HEIGHT_OFFSET, roomCF.Position.Z)
-    else
-        local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        centerPos = hrp and (hrp.Position + Vector3.new(0, 2, -10)) or Vector3.new(0, 5, 0)
-    end
+	local entrance = currentLoadedRoom:FindFirstChild("RoomEntrance")
+	local exit = currentLoadedRoom:FindFirstChild("RoomExit")
+	if entrance and exit then
+		spawnCFrame = CFrame.new((entrance.Position + exit.Position) / 2 + Vector3.new(0, 3, 0))
+	else
+		local roomPart = currentLoadedRoom:FindFirstChild(currentLoadedRoom.Name) or currentLoadedRoom.PrimaryPart
+		spawnCFrame = roomPart and (roomPart.CFrame + Vector3.new(0, 3, 0)) or CFrame.new(0, 5, 0)
+	end
 end
 
-local heightAdd = 2
-if entity:IsA("Model") then
-    local okSize, _, modelSize = pcall(function() return entity:GetBoundingBox() end)
-    if okSize and modelSize then heightAdd = modelSize.Y / 2 - 1 end
-elseif entity:IsA("BasePart") then
-    heightAdd = entity.Size.Y / 2
+if eyes:IsA("BasePart") then
+	eyes.Anchored = true
+	eyes.CanCollide = false
+	eyes.CFrame = spawnCFrame
+elseif eyes:IsA("PVInstance") then
+	for _, p in ipairs(eyes:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+		end
+	end
+	eyes:PivotTo(spawnCFrame)
 end
 
-if entity:IsA("PVInstance") then
-    entity:PivotTo(CFrame.new(centerPos + Vector3.new(0, heightAdd, 0)))
-elseif entity:IsA("BasePart") then
-    entity.CFrame = CFrame.new(centerPos + Vector3.new(0, heightAdd, 0))
+eyes.Parent = workspace
+
+local roomConn
+roomConn = latestRoomVal.Changed:Connect(function(newVal)
+	if newVal > spawnRoomNum then
+		if roomConn then roomConn:Disconnect() end
+		if eyes and eyes.Parent then eyes:Destroy() end
+	end
+end)
+
+local initSound = eyes:FindFirstChild("Initiate", true)
+if initSound and initSound:IsA("Sound") then initSound:Play() end
+
+local blinkSound1 = Instance.new("Sound")
+blinkSound1.Parent = eyes
+blinkSound1.SoundId = "rbxassetid://9120572970"
+blinkSound1.Volume = 7
+
+local blinkSound2 = Instance.new("Sound")
+blinkSound2.Parent = eyes
+blinkSound2.SoundId = "rbxassetid://9119294536"
+blinkSound2.Volume = 7
+
+blinkSound1:Play()
+blinkSound2:Play()
+
+local changeSound = eyes:FindFirstChild("Change", true)
+if changeSound and changeSound:IsA("Sound") then changeSound:Play() end
+
+local deathSound = Instance.new("Sound")
+deathSound.Parent = workspace
+deathSound.Name = "BlinkDie"
+deathSound.SoundId = "rbxassetid://5867708670"
+deathSound.Volume = 0.7
+deathSound.PlaybackSpeed = 2
+
+local distort = Instance.new("DistortionSoundEffect")
+distort.Level = 0.9
+distort.Parent = deathSound
+
+local eq = Instance.new("EqualizerSoundEffect")
+eq.HighGain = -60
+eq.MidGain = 0
+eq.LowGain = 0
+eq.Parent = deathSound
+
+local function isOtherEntityActive()
+	local blockedEntities = {"SeekMoving", "AmbushMoving", "RushMoving", "Bound", "Matcher"}
+	for _, name in ipairs(blockedEntities) do
+		if workspace:FindFirstChild(name) then return true end
+	end
+	local blockedAmbiences = {"Ambience_FigureEnd", "Ambience_FigureStart", "Ambience_Figure", "Ambience_Seek", "Ambience_Ambush"}
+	for _, name in ipairs(blockedAmbiences) do
+		local amb = workspace:FindFirstChild(name)
+		if amb and amb:IsA("Sound") and amb.Playing then return true end
+	end
+	return false
 end
 
-local function getEntityPosition()
-    if core and core:IsA("BasePart") then return core.Position
-    elseif entity:IsA("PVInstance") then return entity:GetPivot().Position
-    elseif entity:IsA("BasePart") then return entity.Position end
-    return centerPos
+local dead = false
+local char = player.Character
+local hum = char and char:FindFirstChildOfClass("Humanoid")
+if hum and hum.Health <= 0 then dead = true end
+
+local att = eyes:FindFirstChild("Attachment", true)
+local closeEmitter = att and att:FindFirstChild("Close")
+local openEmitter = att and att:FindFirstChild("Open")
+local mainSound = eyes:FindFirstChild("Sound", true)
+
+task.wait(1)
+
+while eyes and eyes.Parent and not dead do
+	if closeEmitter then closeEmitter.Enabled = false end
+	if openEmitter then openEmitter.Enabled = true end
+
+	blinkSound1:Play()
+	blinkSound2:Play()
+	if changeSound and changeSound:IsA("Sound") then changeSound:Play() end
+
+	task.wait(1.2)
+	if not eyes or not eyes.Parent or dead then break end
+
+	for _ = 1, 20 do
+		if not eyes or not eyes.Parent or dead then break end
+
+		local c = player.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		local isHiding = c and c:GetAttribute("Hiding") == true
+
+		if h and h.Health > 0 and not isHiding and h.MoveDirection.Magnitude > 0 then
+			if not dead and not isOtherEntityActive() then
+				dead = true
+				h:TakeDamage(1000)
+				deathSound:Play()
+				Debris:AddItem(deathSound, 4)
+
+				local stats = ReplicatedStorage:FindFirstChild("GameStats")
+				local pStats = stats and stats:FindFirstChild("Player_" .. player.Name)
+				local total = pStats and pStats:FindFirstChild("Total")
+				local cause = total and total:FindFirstChild("DeathCause")
+				if cause then cause.Value = "Blink" end
+
+				task.wait(1.8)
+				playDeathScreen()
+				break
+			end
+		end
+
+		if mainSound and mainSound:IsA("Sound") then
+			mainSound.PlaybackSpeed = pitches[math.random(1, #pitches)]
+		end
+		if camShake then
+			camShake:Start()
+			camShake:ShakeOnce(5, 15, 0.1, 1)
+		end
+
+		task.wait(checkIntervals[math.random(1, #checkIntervals)])
+	end
+
+	if dead or not eyes or not eyes.Parent then break end
+
+	if openEmitter then openEmitter.Enabled = false end
+	if closeEmitter then closeEmitter.Enabled = true end
+	if changeSound and changeSound:IsA("Sound") then changeSound:Play() end
+
+	task.wait(closedDurations[math.random(1, #closedDurations)])
 end
-
-local function canSeePlayer(char, targetPart)
-    local origin = getEntityPosition()
-    local rayParams = RaycastParams.new()
-    rayParams.FilterType = Enum.RaycastFilterType.Exclude
-    rayParams.FilterDescendantsInstances = {entity, char}
-    rayParams.IgnoreWater = true
-    return workspace:Raycast(origin, targetPart.Position - origin, rayParams) == nil
-end
-
-task.spawn(function()
-    local lights = {}
-    for _, obj in ipairs(currentRoom:GetDescendants()) do
-        if obj:IsA("Light") and obj.Enabled then table.insert(lights, obj) end
-    end
-    for i = 2, 6 do
-        for _, l in ipairs(lights) do l.Enabled = not l.Enabled end
-        task.wait(0.08)
-    end
-    for _, l in ipairs(lights) do l.Enabled = true end
-end)
-
-task.spawn(function()
-    local ok, CameraShaker = pcall(function() return require(ReplicatedStorage:WaitForChild("CameraShaker", 2)) end)
-    if ok and CameraShaker then
-        local cam = workspace.CurrentCamera
-        local shaker = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(shakeCf) cam.CFrame = cam.CFrame * shakeCf end)
-        shaker:Start()
-        shaker:ShakeOnce(7, 16, 0, 0.5)
-    end
-end)
-
-task.spawn(function()
-    local scream = Instance.new("Sound", workspace)
-    scream.Name = "SpawnScream"
-    scream.SoundId = "rbxassetid://12544525055"
-    scream.Volume = 0.1
-    scream.PlaybackSpeed = 0.9
-    for i = 1, 2 do Instance.new("DistortionSoundEffect", scream).Level = 1 end
-    for i = 1, 3 do Instance.new("PitchShiftSoundEffect", scream).Octave = 0.5 end
-    scream:Play()
-    task.wait(3)
-    scream:Destroy()
-end)
-
-local function triggerJumpscare()
-    local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
-    gui.Name = "JumpscareGui"
-    gui.IgnoreGuiInset = true
-    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-
-    local bg = Instance.new("Frame", gui)
-    bg.Name = "Background"
-    bg.BackgroundColor3 = Color3.fromRGB(3, 25, 99)
-    bg.BorderSizePixel = 0
-    bg.Size = UDim2.new(1, 0, 1, 0)
-    bg.ZIndex = 999
-
-    local face = Instance.new("ImageLabel", bg)
-    face.Name = "Face"
-    face.AnchorPoint = Vector2.new(0.5, 0.5)
-    face.BackgroundTransparency = 1
-    face.Position = UDim2.new(0.5, 0, 0.5, 0)
-    face.ResampleMode = Enum.ResamplerMode.Pixelated
-    face.Size = UDim2.new(0, 150, 0, 150)
-    face.Image = "rbxassetid://12544525055"
-
-    local sound = Instance.new("Sound", workspace)
-    sound.Name = "MyEarsBurn"
-    sound.SoundId = "rbxassetid://131082829387722"
-    sound.PlaybackSpeed = 1
-    sound.Volume = 5
-
-    task.spawn(function()
-        while gui.Parent do
-            bg.BackgroundColor3 = Color3.fromRGB(3, 25, 99)
-            task.wait(math.random(25, 100) / 1000)
-            bg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-            task.wait(math.random(25, 100) / 1000)
-        end
-    end)
-
-    TweenService:Create(face, TweenInfo.new(0.6), {Size = UDim2.new(0, 1850, 0, 1050), ImageTransparency = 0}):Play()
-    sound:Play()
-    task.wait(0.7)
-    gui:Destroy()
-    sound:Destroy()
-end
-
-local active, isWatching, canCheckMove, killed, lastPos = true, false, false, false, nil
-local shakeConn, moveConn, roomConn
-
-shakeConn = RunService.RenderStepped:Connect(function()
-    if not active or not entity or not entity.Parent or killed then
-        if shakeConn then shakeConn:Disconnect() end
-        return
-    end
-    if isWatching and workspace.CurrentCamera then
-        local rx = rng:NextNumber(-WATCH_SHAKE_INTENSITY, WATCH_SHAKE_INTENSITY)
-        local ry = rng:NextNumber(-WATCH_SHAKE_INTENSITY, WATCH_SHAKE_INTENSITY)
-        local rz = rng:NextNumber(-WATCH_SHAKE_INTENSITY, WATCH_SHAKE_INTENSITY)
-        workspace.CurrentCamera.CFrame *= CFrame.Angles(math.rad(rx * 5), math.rad(ry * 5), math.rad(rz * 5))
-    end
-end)
-
-moveConn = RunService.Heartbeat:Connect(function()
-    if not active or not entity or not entity.Parent or killed then
-        if moveConn then moveConn:Disconnect() end
-        return
-    end
-    local char = player.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    local head = char and char:FindFirstChild("Head")
-    local hum = char and char:FindFirstChild("Humanoid")
-    local isHiding = char and char:GetAttribute("Hiding")
-    if not hrp or not hum or hum.Health <= 0 then return end
-
-    if isWatching and canCheckMove and not isHiding then
-        if canSeePlayer(char, head or hrp) and lastPos then
-            if (hrp.Position - lastPos).Magnitude > MOVE_TOLERANCE or hum.MoveDirection.Magnitude > 0 then
-                killed = true
-                active = false
-                if screamSound then screamSound:Stop() end
-                hum.Health = 0
-                task.spawn(triggerJumpscare)
-                return
-            end
-        end
-        lastPos = hrp.Position
-    else
-        lastPos = hrp.Position
-    end
-end)
-
-task.spawn(function()
-    task.wait(INITIAL_DELAY)
-    while active and entity and entity.Parent and not killed do
-        if screamSound then screamSound.TimePosition = 0 screamSound:Play() end
-        isWatching = true
-        canCheckMove = false
-        task.wait(REACTION_TIME)
-        if not active or killed then break end
-
-        local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        lastPos = hrp and hrp.Position or nil
-        canCheckMove = true
-
-        local watchDuration = rng:NextNumber(MIN_PHASE_TIME, MAX_PHASE_TIME)
-        local elapsed = 0
-        while elapsed < watchDuration and active and not killed do
-            task.wait(0.05)
-            elapsed += 0.05
-        end
-        if not active or killed then break end
-
-        if screamSound then screamSound.TimePosition = 0 screamSound:Play() end
-        isWatching = false
-        canCheckMove = false
-
-        local safeDuration = rng:NextNumber(MIN_PHASE_TIME, MAX_PHASE_TIME)
-        elapsed = 0
-        while elapsed < safeDuration and active and not killed do
-            task.wait(0.05)
-            elapsed += 0.05
-        end
-    end
-end)
-
-roomConn = latestRoomObj.Changed:Connect(function(newRoomNum)
-    if newRoomNum > spawnRoomNum then
-        active = false
-        isWatching = false
-        if roomConn then roomConn:Disconnect() end
-        if moveConn then moveConn:Disconnect() end
-        if shakeConn then shakeConn:Disconnect() end
-        if screamSound then screamSound:Stop() end
-        if entity then entity:Destroy() end
-    end
-end)
+ Blink Fixed (V5)
