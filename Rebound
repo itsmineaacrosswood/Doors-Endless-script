@@ -50,9 +50,9 @@ local function TriggerSpawnEffects()
             local offsetY = (math.random() - 0.5) * 2 * intensity
 
             -- shake 2
-            local tiltX = math.rad((math.random() - 0.5) * 3 * alpha)
-            local tiltY = math.rad((math.random() - 0.5) * 3 * alpha)
-            local tiltZ = math.rad((math.random() - 0.5) * 8 * alpha) -- Основной крен по бокам
+            local tiltX = math.rad((math.random() - 0.7) * 3 * alpha)
+            local tiltY = math.rad((math.random() - 0.7) * 3 * alpha)
+            local tiltZ = math.rad((math.random() - 0.7) * 8 * alpha) -- Основной крен по бокам
 
             camera.CFrame = camera.CFrame
                 * CFrame.new(offsetX, offsetY, 0)
