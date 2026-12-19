@@ -14,7 +14,7 @@ local v3 = {
         Duration = 0.5,
     },
     Shatter = true,
-    Repair = false,
+    Repair = true,
 }
 
 v2.Lights = v3
